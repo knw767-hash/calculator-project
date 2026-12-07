@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simple Calculator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      background: #f1f3f5;
+      font-family: system-ui, sans-serif;
+    }
+
+    .calculator {
+      width: min(320px, 92vw);
+      padding: 20px;
+      border-radius: 16px;
+      background: #222;
+      box-shadow: 0 12px 30px #0003;
+    }
+
+    #display {
+      width: 100%;
+      height: 64px;
+      margin-bottom: 14px;
+      padding: 10px;
+      border: 0;
+      border-radius: 8px;
+      background: #f8f9fa;
+      color: #212529;
+      font-size: 2rem;
+      text-align: right;
+    }
+
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    button {
+      min-height: 56px;
+      border: 0;
+      border-radius: 8px;
+      background: #495057;
+      color: white;
+      font-size: 1.25rem;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #6c757d;
+    }
+
+    button.operator {
+      background: #f08c00;
+    }
+
+    button.operator:hover {
+      background: #e67700;
+    }
+
+    button.clear {
+      background: #c92a2a;
+    }
+
+    button.equals {
+      grid-column: span 2;
+      background: #2b8a3e;
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" aria-label="Calculator">
+    <input id="display" type="text" value="0" aria-label="Calculator display" readonly>
+    <div class="keys">
+      <button class="clear" data-action="clear">C</button>
+      <button class="operator" data-action="operator" data-value="/">÷</button>
+      <button class="operator" data-action="operator" data-value="*">×</button>
+      <button class="operator" data-action="operator" data-value="-">−</button>
+
+      <button data-action="digit" data-value="7">7</button>
+      <button data-action="digit" data-value="8">8</button>
+      <button data-action="digit" data-value="9">9</button>
+      <button class="operator" data-action="operator" data-value="+">+</button>
+
+      <button data-action="digit" data-value="4">4</button>
+      <button data-action="digit" data-value="5">5</button>
+      <button data-action="digit" data-value="6">6</button>
+      <button data-action="digit" data-value="1">1</button>
+
+      <button data-action="digit" data-value="2">2</button>
+      <button data-action="digit" data-value="3">3</button>
+      <button data-action="decimal">.</button>
+      <button data-action="digit" data-value="0">0</button>
+
+      <button class="equals" data-action="equals">=</button>
+    </div>
+  </main>
+
+  <script>
+    const display = document.querySelector("#display");
+    let storedValue = null;
+    let pendingOperator = null;
+    let startNewNumber = true;
+
+    function enterDigit(digit) {
+      if (startNewNumber || display.value === "0" || display.value === "Error") {
+        display.value = digit;
+        startNewNumber = false;
+      } else {
+        display.value += digit;
+      }
+    }
+
+    function enterDecimal() {
+      if (startNewNumber || display.value === "Error") {
+        display.value = "0.";
+        startNewNumber = false;
+      } else if (!display.value.includes(".")) {
+        display.value += ".";
+      }
+    }
+
+    function calculate() {
+      const currentValue = Number(display.value);
+      let result;
+
+      switch (pendingOperator) {
+        case "+": result = storedValue + currentValue; break;
+        case "-": result = storedValue - currentValue; break;
+        case "*": result = storedValue * currentValue; break;
+        case "/":
+          if (currentValue === 0) {
+            display.value = "Error";
+            storedValue = null;
+            pendingOperator = null;
+            startNewNumber = true;
+            return;
+          }
+          result = storedValue / currentValue;
+          break;
+        default: return;
+      }
+
+      display.value = String(Number(result.toPrecision(10)));
+      storedValue = result;
+    }
+
+    function chooseOperator(operator) {
+      if (display.value === "Error") return;
+
+      if (pendingOperator && !startNewNumber) {
+        calculate();
+      } else {
+        storedValue = Number(display.value);
+      }
+
+      pendingOperator = operator;
+      startNewNumber = true;
+    }
+
+    document.querySelector(".keys").addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+
+      const { action, value } = button.dataset;
+
+      if (action === "digit") enterDigit(value);
+      if (action === "decimal") enterDecimal();
+      if (action === "operator") chooseOperator(value);
+
+      if (action === "equals") {
+        calculate();
+        pendingOperator = null;
+        startNewNumber = true;
+      }
+
+      if (action === "clear") {
+        display.value = "0";
+        storedValue = null;
+        pendingOperator = null;
+        startNewNumber = true;
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (/^\d$/.test(event.key)) enterDigit(event.key);
+      else if (event.key === ".") enterDecimal();
+      else if (["+", "-", "*", "/"].includes(event.key)) chooseOperator(event.key);
+      else if (event.key === "Enter" || event.key === "=") {
+        calculate();
+        pendingOperator = null;
+        startNewNumber = true;
+      } else if (event.key === "Escape") {
+        display.value = "0";
+        storedValue = null;
+        pendingOperator = null;
+        startNewNumber = true;
+      }
+    });
+  </script>
+</body>
+</html>
